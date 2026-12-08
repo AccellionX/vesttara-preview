@@ -17,6 +17,7 @@ import {
   getStrategy,
 } from "@/data";
 import { clearStorage, loadFromStorage, saveToStorage } from "@/lib/storage";
+import { roleFromPathname } from "@/lib/roleFromPath";
 import { uid } from "@/lib/utils";
 import type {
   AccessRequest,
@@ -27,6 +28,15 @@ import type {
   Role,
 } from "@/types";
 import { DEMO_STATE_VERSION } from "@/data/seed";
+
+function withRouteRole(state: DemoState): DemoState {
+  if (typeof window === "undefined") return state;
+  const fromRoute = roleFromPathname(window.location.pathname);
+  if (fromRoute && fromRoute !== state.role) {
+    return { ...state, role: fromRoute };
+  }
+  return state;
+}
 
 export interface DemoContextValue {
   state: DemoState;
@@ -90,9 +100,9 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     const loaded = loadFromStorage<DemoState | null>(null);
     if (loaded && loaded.version === DEMO_STATE_VERSION) {
-      setState(loaded);
+      setState(withRouteRole(loaded));
     } else {
-      const initial = createInitialDemoState();
+      const initial = withRouteRole(createInitialDemoState());
       setState(initial);
       saveToStorage(initial);
     }

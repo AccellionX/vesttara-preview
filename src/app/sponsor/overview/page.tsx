@@ -120,7 +120,9 @@ export default function SponsorOverviewPage() {
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Card data-tour="engagement-chart">
           <CardHeader>
-            <CardTitle className="text-base">60-day engagement</CardTitle>
+            <CardTitle className="text-base">
+              60-day engagement (7-day avg)
+            </CardTitle>
           </CardHeader>
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
@@ -131,7 +133,7 @@ export default function SponsorOverviewPage() {
                   tick={{ fontSize: 10 }}
                   minTickGap={24}
                 />
-                <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                <YAxis allowDecimals tick={{ fontSize: 10 }} />
                 <Tooltip />
                 <Legend />
                 <Area

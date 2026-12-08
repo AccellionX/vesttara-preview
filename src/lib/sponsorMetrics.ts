@@ -41,7 +41,10 @@ export function computeSponsorKpis(input: {
   };
 }
 
-/** Weekly buckets for the 60-day chart (ends with current week). */
+/**
+ * 7-day rolling average per day for the 60-day chart.
+ * Starts once a full window exists so the series never ends on a partial week.
+ */
 export function engagementByWeek(
   events: EngagementEvent[],
   strategyIds: string[]
@@ -68,37 +71,41 @@ export function engagementByWeek(
   const days = Array.from(dayMap.keys()).sort();
   if (days.length === 0) return [];
 
-  const weeks: {
+  // Prefer a contiguous 60-day axis ending today when dates are present
+  const sortedUnique = days;
+  const series: {
     label: string;
     views: number;
     watchlists: number;
     accessRequests: number;
   }[] = [];
 
-  for (let i = 0; i < days.length; i += 7) {
-    const slice = days.slice(i, i + 7);
-    const start = slice[0];
-    const end = slice[slice.length - 1];
-    const agg = { views: 0, watchlists: 0, accessRequests: 0 };
-    for (const d of slice) {
-      const row = dayMap.get(d);
-      if (!row) continue;
-      agg.views += row.views;
-      agg.watchlists += row.watchlists;
-      agg.accessRequests += row.accessRequests;
+  const empty = { views: 0, watchlists: 0, accessRequests: 0 };
+  for (let i = 6; i < sortedUnique.length; i += 1) {
+    const window = sortedUnique.slice(i - 6, i + 1);
+    if (window.length < 7) continue;
+    let views = 0;
+    let watchlists = 0;
+    let accessRequests = 0;
+    for (const d of window) {
+      const row = dayMap.get(d) ?? empty;
+      views += row.views;
+      watchlists += row.watchlists;
+      accessRequests += row.accessRequests;
     }
-    const startLabel = new Intl.DateTimeFormat("en-US", {
-      month: "short",
-      day: "numeric",
-    }).format(new Date(start));
-    weeks.push({
-      label: startLabel,
-      ...agg,
+    const end = sortedUnique[i];
+    series.push({
+      label: new Intl.DateTimeFormat("en-US", {
+        month: "short",
+        day: "numeric",
+      }).format(new Date(`${end}T12:00:00`)),
+      views: Math.round(views / 7),
+      watchlists: Math.round(watchlists / 7),
+      accessRequests: Math.round(accessRequests / 7),
     });
-    void end;
   }
 
-  return weeks;
+  return series;
 }
 
 export interface FunnelStage {
