@@ -9,7 +9,6 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -34,6 +33,8 @@ import {
 import { useDemo } from "@/context/DemoContext";
 import { DEMO_ALLOCATOR_ID, getSponsor } from "@/data";
 import { askDataRoom } from "@/lib/askDataRoom";
+import { formatDateShort, titleCaseLabel } from "@/lib/dates";
+import { highlightMatches } from "@/lib/highlight";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import type { InterestStatus, Strategy, StrategyDocument } from "@/types";
 
@@ -96,12 +97,23 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
       r.strategyId === strategy.id && r.status === "Indication of Interest"
   ).length;
 
-  function handleAsk() {
-    const result = askDataRoom(question, strategy.documents);
+  const SUGGESTED_QUESTIONS = [
+    { text: "What is the management fee?", tour: "suggested-q-fee" },
+    { text: "What are the redemption terms?", tour: "suggested-q-redemption" },
+    { text: "What are the key risks?", tour: "suggested-q-risks" },
+  ] as const;
+
+  function handleAsk(overrideQuestion?: string) {
+    const q = (overrideQuestion ?? question).trim();
+    if (!q) return;
+    if (overrideQuestion !== undefined) {
+      setQuestion(overrideQuestion);
+    }
+    const result = askDataRoom(q, strategy.documents);
     setAnswer(result);
     logQuestionAsked(
       strategy.id,
-      question,
+      q,
       result.found
         ? `${result.answer} ${result.quote ?? ""}`
         : result.answer
@@ -121,9 +133,9 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
       />
 
       <div className="mb-4 flex flex-wrap gap-2">
-        <Badge variant="secondary">{strategy.category}</Badge>
+        <Badge variant="secondary">{titleCaseLabel(strategy.category)}</Badge>
         <Badge variant="outline">{strategy.jurisdiction}</Badge>
-        <Badge variant="outline">{strategy.eligibility}</Badge>
+        <Badge variant="outline">{titleCaseLabel(strategy.eligibility)}</Badge>
         {strategy.affiliatedWithVestted ? (
           <Badge variant="escalate">Affiliated with Vestted</Badge>
         ) : null}
@@ -139,8 +151,7 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
             <p>
               Interest statuses are shared with the sponsor only as anonymised
               counts. Current Indication of Interest count for this strategy:{" "}
-              <span className="num font-medium">{anonymisedIoiCount}</span>{" "}
-              <SimulatedBadge className="ml-1 align-middle" />
+              <span className="num font-medium">{anonymisedIoiCount}</span>
             </p>
           </CardContent>
         </Card>
@@ -161,20 +172,22 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
 
         <Card className="lg:col-span-2" data-tour="illustrative-terms">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CardTitle className="text-base">Illustrative terms</CardTitle>
-              <SimulatedBadge />
-            </div>
+            <CardTitle className="text-base">Illustrative terms</CardTitle>
           </CardHeader>
           <CardContent>
             <dl className="grid gap-3 sm:grid-cols-2 text-sm">
               <div>
-                <dt className="text-slate-500">Target return range</dt>
-                <dd className="font-medium">{strategy.targetReturnRange}</dd>
+                <dt className="text-slate-500">Illustrative return</dt>
+                <dd className="font-medium">
+                  {strategy.targetReturnRange.replace(
+                    /\s*\(illustrative\)\s*$/i,
+                    ""
+                  )}
+                </dd>
               </div>
               <div>
-                <dt className="text-slate-500">Minimum investment</dt>
-                <dd className="num font-medium">
+                <dt className="text-slate-500">Minimum</dt>
+                <dd className="font-medium tabular-nums">
                   {formatCurrency(strategy.minimumInvestment)}
                 </dd>
               </div>
@@ -188,7 +201,9 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
               </div>
               <div>
                 <dt className="text-slate-500">Eligibility</dt>
-                <dd className="font-medium capitalize">{strategy.eligibility}</dd>
+                <dd className="font-medium">
+                  {titleCaseLabel(strategy.eligibility)}
+                </dd>
               </div>
             </dl>
           </CardContent>
@@ -227,10 +242,7 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
 
       <Card className="mt-4" data-tour="request-access-section">
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <CardTitle className="text-base">Request access</CardTitle>
-            <SimulatedBadge />
-          </div>
+          <CardTitle className="text-base">Request access</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
           {!myRequest ? (
@@ -261,7 +273,11 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
                 {myRequest.status}
               </Badge>
               <span className="text-slate-600">
-                Request {myRequest.id} · updated {formatDate(myRequest.updatedAt)}
+                {pending
+                  ? `Requested ${formatDateShort(myRequest.createdAt)}`
+                  : approved
+                    ? `Requested ${formatDateShort(myRequest.createdAt)} · Approved ${formatDateShort(myRequest.updatedAt)}`
+                    : `Requested ${formatDateShort(myRequest.createdAt)} · Declined ${formatDateShort(myRequest.updatedAt)}`}
               </span>
               {pending ? (
                 <span className="text-slate-500">Awaiting Vestted review.</span>
@@ -280,7 +296,6 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
         <CardHeader>
           <div className="flex flex-wrap items-center gap-2">
             <CardTitle className="text-base">Document room</CardTitle>
-            <SimulatedBadge />
             {!approved ? (
               <Badge variant="outline" className="gap-1">
                 <Lock className="h-3 w-3" aria-hidden />
@@ -338,7 +353,6 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
             <div className="flex flex-wrap items-center gap-2">
               <MessageSquareText className="h-4 w-4 text-teal" aria-hidden />
               <CardTitle className="text-base">Ask the data room</CardTitle>
-              <SimulatedBadge />
             </div>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -346,6 +360,20 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
               Grounded answers from approved sources only. In production, an LLM
               answers behind the same source rules.
             </p>
+            <div className="flex flex-wrap gap-2">
+              {SUGGESTED_QUESTIONS.map(({ text, tour }) => (
+                <Button
+                  key={tour}
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  data-tour={tour}
+                  onClick={() => handleAsk(text)}
+                >
+                  {text}
+                </Button>
+              ))}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="data-room-question">Question</Label>
               <Input
@@ -366,7 +394,7 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
               type="button"
               data-tour="ask-data-room-submit"
               disabled={!question.trim()}
-              onClick={handleAsk}
+              onClick={() => handleAsk()}
             >
               Search approved documents
             </Button>
@@ -381,7 +409,7 @@ export function StrategyDetailClient({ strategy }: { strategy: Strategy }) {
                   <div className="space-y-2">
                     <p className="font-medium text-navy">{answer.answer}</p>
                     <blockquote className="border-l-2 border-teal pl-3 text-slate-700">
-                      “{answer.quote}”
+                      “{highlightMatches(answer.quote ?? "", question)}”
                     </blockquote>
                     <p className="text-xs text-slate-500">
                       Source: {answer.sourceName} · {answer.sourceDate}

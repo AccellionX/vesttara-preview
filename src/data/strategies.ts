@@ -230,7 +230,7 @@ Illiquidity is inherent in closed-end infrastructure vehicles. Synthetic risk la
     eligibility: "accredited",
     affiliatedWithVestted: true,
     summary:
-      "Lower mid-market direct lending. Flagged as affiliated with Vestted for conflict-gate demonstration.",
+      "Lower mid-market direct lending. Sponsor is affiliated with Vestted; conflict disclosure applies.",
     documents: [
       {
         id: "doc-sp-dl-overview",
@@ -238,7 +238,7 @@ Illiquidity is inherent in closed-end infrastructure vehicles. Synthetic risk la
         lastUpdated: "2026-03-01",
         text: `Silverpine Direct Lending Fund originates unitranche and senior loans to lower mid-market borrowers, typically with EBITDA between $8 million and $30 million. Relationship-driven origination and tight documentation standards are core to the illustrative approach.
 
-This strategy is marked affiliatedWithVestted in the preview data model so conflict gates can demonstrate escalation and disclosure behaviour for reviewers.
+Sponsor is affiliated with Vestted; conflict disclosure applies. Independent review is expected before any introduction.
 
 Portfolio construction targets diversification across industries with single-name and sponsor concentration limits.`,
       },
@@ -248,7 +248,7 @@ Portfolio construction targets diversification across industries with single-nam
         lastUpdated: "2026-03-01",
         text: `Illustrative minimum is $250,000 with semi-annual redemption windows subject to gates. Management fee is 1.35% and incentive is 12.5% above a preferred return.
 
-Affiliation with Vestted is disclosed for conflict-review workflows in this demo. Terms remain synthetic and non-executable.`,
+Sponsor is affiliated with Vestted; conflict disclosure applies. Terms remain synthetic and non-executable.`,
       },
       {
         id: "doc-sp-dl-risks",
@@ -262,7 +262,7 @@ These paragraphs are fictional and labelled for preview use only.`,
         id: "doc-sp-dl-track",
         name: "Track Record Note",
         lastUpdated: "2026-02-18",
-        text: `Synthetic prior vintage outcomes for Silverpine show stable coupon income with modest credit losses under base-case assumptions. Affiliation disclosure does not alter the fictional performance narrative used here.`,
+        text: `Synthetic prior vintage outcomes for Silverpine show stable coupon income with modest credit losses under base-case assumptions. Affiliation disclosure does not alter the performance narrative used here.`,
       },
     ],
   },

@@ -1,54 +1,87 @@
 import { createSeededRandom } from "@/lib/utils";
-import type { EngagementEvent, EngagementType } from "@/types";
+import { daysAgoDateOnly } from "@/lib/dates";
+import type { EngagementEvent } from "@/types";
 import { strategies } from "./strategies";
 
-const AS_OF = new Date("2026-04-01T12:00:00.000Z");
 const DAYS = 60;
-const SEED = 20260401;
+const SEED = 20260408;
+const NORTHBRIDGE_ID = "sp-northbridge";
 
-const TYPE_WEIGHTS: { type: EngagementType; weight: number }[] = [
-  { type: "view", weight: 55 },
-  { type: "watchlist", weight: 20 },
-  { type: "document_open", weight: 15 },
-  { type: "access_request", weight: 10 },
-];
-
-function pickType(rand: () => number): EngagementType {
-  const total = TYPE_WEIGHTS.reduce((s, t) => s + t.weight, 0);
-  let roll = rand() * total;
-  for (const entry of TYPE_WEIGHTS) {
-    roll -= entry.weight;
-    if (roll <= 0) return entry.type;
-  }
-  return "view";
-}
-
-function isoDateDaysAgo(daysAgo: number): string {
-  const d = new Date(AS_OF);
-  d.setUTCDate(d.getUTCDate() - daysAgo);
-  return d.toISOString().slice(0, 10);
-}
-
-/** Deterministic 60-day engagement history (no Math.random at render). */
+/**
+ * Deterministic 60-day engagement ending today.
+ * Northbridge strategies receive ~1,200–1,800 views over the window.
+ */
 export function generateEngagementEvents(): EngagementEvent[] {
   const rand = createSeededRandom(SEED);
   const events: EngagementEvent[] = [];
-  const strategyIds = strategies.map((s) => s.id);
+  const northbridge = strategies
+    .filter((s) => s.sponsorId === NORTHBRIDGE_ID)
+    .map((s) => s.id);
+  const others = strategies
+    .filter((s) => s.sponsorId !== NORTHBRIDGE_ID)
+    .map((s) => s.id);
+
+  // Target ~1,450 Northbridge views across 60 days (~24/day average)
+  const targetNbViews = 1450;
+  let nbViewsPlaced = 0;
 
   for (let day = DAYS - 1; day >= 0; day -= 1) {
-    const date = isoDateDaysAgo(day);
-    // 2–7 events per day, deterministic
-    const count = 2 + Math.floor(rand() * 6);
-    for (let i = 0; i < count; i += 1) {
+    const date = daysAgoDateOnly(day);
+    // Slight weekday seasonality
+    const weekdayBoost = day % 7 === 0 || day % 7 === 6 ? 0.75 : 1;
+    const nbViewsToday = Math.max(
+      8,
+      Math.round((targetNbViews / DAYS) * weekdayBoost * (0.85 + rand() * 0.35))
+    );
+    for (let i = 0; i < nbViewsToday; i += 1) {
       const strategyId =
-        strategyIds[Math.floor(rand() * strategyIds.length)] ?? strategyIds[0];
+        northbridge[Math.floor(rand() * northbridge.length)] ?? northbridge[0];
+      events.push({ date, strategyId, type: "view" });
+      nbViewsPlaced += 1;
+    }
+
+    // Watchlists ~12% of views that day (for Northbridge)
+    const nbWatch = Math.max(1, Math.round(nbViewsToday * 0.12));
+    for (let i = 0; i < nbWatch; i += 1) {
+      const strategyId =
+        northbridge[Math.floor(rand() * northbridge.length)] ?? northbridge[0];
+      events.push({ date, strategyId, type: "watchlist" });
+    }
+
+    // Occasional access_request / document_open signals
+    if (rand() > 0.55) {
       events.push({
         date,
-        strategyId,
-        type: pickType(rand),
+        strategyId: northbridge[Math.floor(rand() * northbridge.length)],
+        type: "access_request",
+      });
+    }
+    if (rand() > 0.4) {
+      events.push({
+        date,
+        strategyId: northbridge[Math.floor(rand() * northbridge.length)],
+        type: "document_open",
+      });
+    }
+
+    // Other sponsors: lighter traffic
+    const otherViews = 2 + Math.floor(rand() * 5);
+    for (let i = 0; i < otherViews; i += 1) {
+      events.push({
+        date,
+        strategyId: others[Math.floor(rand() * others.length)] ?? others[0],
+        type: "view",
+      });
+    }
+    if (rand() > 0.5) {
+      events.push({
+        date,
+        strategyId: others[Math.floor(rand() * others.length)] ?? others[0],
+        type: "watchlist",
       });
     }
   }
 
+  void nbViewsPlaced;
   return events;
 }

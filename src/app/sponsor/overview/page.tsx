@@ -12,7 +12,6 @@ import {
   YAxis,
 } from "recharts";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Tooltip as UiTooltip,
@@ -25,7 +24,7 @@ import { DEMO_SPONSOR_ID } from "@/data/seed";
 import {
   computeFunnel,
   computeSponsorKpis,
-  engagementByDay,
+  engagementByWeek,
   perStrategyBreakdown,
 } from "@/lib/sponsorMetrics";
 
@@ -68,7 +67,7 @@ export default function SponsorOverviewPage() {
     requests: state.accessRequests,
     strategyIds,
   });
-  const chartData = engagementByDay(state.engagementEvents, strategyIds);
+  const chartData = engagementByWeek(state.engagementEvents, strategyIds);
   const funnel = computeFunnel({
     events: state.engagementEvents,
     interests: state.interestStatuses,
@@ -96,21 +95,18 @@ export default function SponsorOverviewPage() {
               <CardTitle className="text-sm font-medium text-slate-600">
                 {kpi.label}
               </CardTitle>
-              <div className="flex items-center gap-1">
-                <UiTooltip>
-                  <TooltipTrigger asChild>
-                    <button
-                      type="button"
-                      className="rounded text-slate-400 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
-                      aria-label={`Definition: ${kpi.label}`}
-                    >
-                      <Info className="h-3.5 w-3.5" />
-                    </button>
-                  </TooltipTrigger>
-                  <TooltipContent>{kpi.definition}</TooltipContent>
-                </UiTooltip>
-                <SimulatedBadge />
-              </div>
+              <UiTooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    type="button"
+                    className="rounded text-slate-400 hover:text-navy focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-700"
+                    aria-label={`Definition: ${kpi.label}`}
+                  >
+                    <Info className="h-3.5 w-3.5" />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>{kpi.definition}</TooltipContent>
+              </UiTooltip>
             </CardHeader>
             <CardContent>
               <p className="num text-2xl font-semibold text-navy">
@@ -124,17 +120,14 @@ export default function SponsorOverviewPage() {
       <div className="mb-6 grid gap-4 lg:grid-cols-2">
         <Card data-tour="engagement-chart">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CardTitle className="text-base">60-day engagement</CardTitle>
-              <SimulatedBadge />
-            </div>
+            <CardTitle className="text-base">60-day engagement</CardTitle>
           </CardHeader>
           <CardContent className="h-72">
             <ResponsiveContainer width="100%" height="100%">
               <AreaChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
-                  dataKey="date"
+                  dataKey="label"
                   tick={{ fontSize: 10 }}
                   minTickGap={24}
                 />
@@ -144,6 +137,7 @@ export default function SponsorOverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="views"
+                  name="Views"
                   stackId="1"
                   stroke="#0B1F3A"
                   fill="#0B1F3A"
@@ -152,6 +146,7 @@ export default function SponsorOverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="watchlists"
+                  name="Watchlists"
                   stackId="1"
                   stroke="#0F766E"
                   fill="#0F766E"
@@ -160,6 +155,7 @@ export default function SponsorOverviewPage() {
                 <Area
                   type="monotone"
                   dataKey="accessRequests"
+                  name="Access requests"
                   stackId="1"
                   stroke="#b45309"
                   fill="#b45309"
@@ -172,10 +168,7 @@ export default function SponsorOverviewPage() {
 
         <Card data-tour="distribution-funnel">
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CardTitle className="text-base">Distribution funnel</CardTitle>
-              <SimulatedBadge />
-            </div>
+            <CardTitle className="text-base">Distribution funnel</CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             {funnel.map((stage) => {
@@ -187,8 +180,8 @@ export default function SponsorOverviewPage() {
                     <span className="font-medium text-navy">{stage.name}</span>
                     <span className="num text-slate-700">
                       {stage.count}
-                      {stage.dropOffPct !== null
-                        ? ` · −${stage.dropOffPct}%`
+                      {stage.conversionPct !== null
+                        ? ` · ${stage.conversionPct}%`
                         : ""}
                     </span>
                   </div>
@@ -207,10 +200,7 @@ export default function SponsorOverviewPage() {
 
       <Card data-tour="strategy-breakdown">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Per-strategy breakdown</CardTitle>
-            <SimulatedBadge />
-          </div>
+          <CardTitle className="text-base">Per-strategy breakdown</CardTitle>
         </CardHeader>
         <CardContent className="overflow-x-auto">
           <table className="min-w-full text-sm">

@@ -1,13 +1,13 @@
+import { daysAgoDateOnly } from "@/lib/dates";
 import { daysBetween } from "@/lib/utils";
 import type { GateResult, Strategy } from "@/types";
 
-export const GATE_AS_OF = "2026-04-01";
 export const FRESHNESS_DAYS = 180;
 
-/** Escalate if any strategy document is older than 180 days. */
+/** Escalate if any strategy document is older than 180 days (relative to today). */
 export function freshnessGate(
   strategy: Strategy,
-  asOf: string = GATE_AS_OF
+  asOf: string = daysAgoDateOnly(0)
 ): GateResult {
   const stale = strategy.documents.filter(
     (doc) => daysBetween(doc.lastUpdated, asOf) > FRESHNESS_DAYS

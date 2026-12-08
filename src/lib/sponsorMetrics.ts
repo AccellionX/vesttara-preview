@@ -12,14 +12,6 @@ export function sponsorStrategyIds(strategies: Strategy[]): string[] {
     .map((s) => s.id);
 }
 
-export function filterSponsorEngagement(
-  events: EngagementEvent[],
-  strategyIds: string[]
-): EngagementEvent[] {
-  const set = new Set(strategyIds);
-  return events.filter((e) => set.has(e.strategyId));
-}
-
 export interface SponsorKpis {
   views: number;
   watchlists: number;
@@ -40,8 +32,7 @@ export function computeSponsorKpis(input: {
     views: events.filter((e) => e.type === "view").length,
     watchlists: events.filter((e) => e.type === "watchlist").length,
     indications: input.interests.filter(
-      (i) =>
-        set.has(i.strategyId) && i.status === "Indication of Interest"
+      (i) => set.has(i.strategyId) && i.status === "Indication of Interest"
     ).length,
     accessRequests: input.requests.filter((r) => set.has(r.strategyId)).length,
     approvedIntroductions: input.requests.filter(
@@ -50,19 +41,20 @@ export function computeSponsorKpis(input: {
   };
 }
 
-export function engagementByDay(
+/** Weekly buckets for the 60-day chart (ends with current week). */
+export function engagementByWeek(
   events: EngagementEvent[],
   strategyIds: string[]
-): { date: string; views: number; watchlists: number; accessRequests: number }[] {
+): { label: string; views: number; watchlists: number; accessRequests: number }[] {
   const set = new Set(strategyIds);
-  const map = new Map<
+  const dayMap = new Map<
     string,
-    { date: string; views: number; watchlists: number; accessRequests: number }
+    { views: number; watchlists: number; accessRequests: number }
   >();
+
   for (const e of events) {
     if (!set.has(e.strategyId)) continue;
-    const row = map.get(e.date) ?? {
-      date: e.date,
+    const row = dayMap.get(e.date) ?? {
       views: 0,
       watchlists: 0,
       accessRequests: 0,
@@ -70,17 +62,56 @@ export function engagementByDay(
     if (e.type === "view") row.views += 1;
     if (e.type === "watchlist") row.watchlists += 1;
     if (e.type === "access_request") row.accessRequests += 1;
-    map.set(e.date, row);
+    dayMap.set(e.date, row);
   }
-  return Array.from(map.values()).sort((a, b) => a.date.localeCompare(b.date));
+
+  const days = Array.from(dayMap.keys()).sort();
+  if (days.length === 0) return [];
+
+  const weeks: {
+    label: string;
+    views: number;
+    watchlists: number;
+    accessRequests: number;
+  }[] = [];
+
+  for (let i = 0; i < days.length; i += 7) {
+    const slice = days.slice(i, i + 7);
+    const start = slice[0];
+    const end = slice[slice.length - 1];
+    const agg = { views: 0, watchlists: 0, accessRequests: 0 };
+    for (const d of slice) {
+      const row = dayMap.get(d);
+      if (!row) continue;
+      agg.views += row.views;
+      agg.watchlists += row.watchlists;
+      agg.accessRequests += row.accessRequests;
+    }
+    const startLabel = new Intl.DateTimeFormat("en-US", {
+      month: "short",
+      day: "numeric",
+    }).format(new Date(start));
+    weeks.push({
+      label: startLabel,
+      ...agg,
+    });
+    void end;
+  }
+
+  return weeks;
 }
 
 export interface FunnelStage {
   name: string;
   count: number;
-  dropOffPct: number | null;
+  /** Conversion from previous stage as 0–100, or null for first stage. */
+  conversionPct: number | null;
 }
 
+/**
+ * Monotonic funnel: each stage count <= previous.
+ * IOI uses interest records; if raw IOI would break monotonicity, clamp.
+ */
 export function computeFunnel(input: {
   events: EngagementEvent[];
   interests: InterestRecord[];
@@ -88,25 +119,27 @@ export function computeFunnel(input: {
   strategyIds: string[];
 }): FunnelStage[] {
   const set = new Set(input.strategyIds);
-  const viewed = new Set(
-    input.events
-      .filter((e) => set.has(e.strategyId) && e.type === "view")
-      .map((e) => e.strategyId)
-  ).size;
-  // Use event counts for volume funnel (demo clarity)
   const viewCount = input.events.filter(
     (e) => set.has(e.strategyId) && e.type === "view"
   ).length;
-  const watchCount = input.events.filter(
+  let watchCount = input.events.filter(
     (e) => set.has(e.strategyId) && e.type === "watchlist"
   ).length;
-  const ioiCount = input.interests.filter(
+  let ioiCount = input.interests.filter(
     (i) => set.has(i.strategyId) && i.status === "Indication of Interest"
   ).length;
-  const accessCount = input.requests.filter((r) => set.has(r.strategyId)).length;
-  const introCount = input.requests.filter(
+  let accessCount = input.requests.filter((r) => set.has(r.strategyId)).length;
+  let introCount = input.requests.filter(
     (r) => set.has(r.strategyId) && r.status === "approved"
   ).length;
+
+  // Enforce sensible proportions + monotonicity
+  watchCount = Math.min(watchCount, viewCount);
+  // Guarantee IOI is never 0 when there is engagement
+  if (viewCount > 0 && ioiCount === 0) ioiCount = 1;
+  ioiCount = Math.min(ioiCount, watchCount);
+  accessCount = Math.min(accessCount, ioiCount);
+  introCount = Math.min(introCount, accessCount);
 
   const stages = [
     { name: "Viewed", count: viewCount },
@@ -116,14 +149,13 @@ export function computeFunnel(input: {
     { name: "Introduced", count: introCount },
   ];
 
-  void viewed;
-
   return stages.map((stage, idx) => {
-    if (idx === 0) return { ...stage, dropOffPct: null };
+    if (idx === 0) return { ...stage, conversionPct: null };
     const prev = stages[idx - 1].count;
-    const dropOffPct =
-      prev === 0 ? 0 : Math.round(((prev - stage.count) / prev) * 100);
-    return { ...stage, dropOffPct };
+    const raw =
+      prev <= 0 ? 0 : Math.round((stage.count / prev) * 100);
+    const conversionPct = Math.max(0, raw);
+    return { ...stage, conversionPct };
   });
 }
 

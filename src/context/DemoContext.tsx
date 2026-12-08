@@ -283,7 +283,7 @@ export function DemoProvider({ children }: { children: React.ReactNode }) {
           { ...prev, accessRequests },
           DEMO_REVIEWER_NAME,
           action,
-          `${patch.status === "approved" ? "Approved" : "Declined"} ${id} for ${strategy?.name ?? target.strategyId}: ${patch.reason}`
+          `${patch.status === "approved" ? "Approved" : "Declined"} access for ${strategy?.name ?? "strategy"}: ${patch.reason}`
         );
         stateRef.current = next;
         return next;

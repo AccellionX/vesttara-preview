@@ -2,7 +2,6 @@
 
 import { CheckCircle2, Circle, Clock3 } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDemoSponsor } from "@/data";
@@ -42,10 +41,7 @@ export default function OnboardingPage() {
 
       <Card className="mb-6">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Onboarding progress</CardTitle>
-            <SimulatedBadge />
-          </div>
+          <CardTitle className="text-base">Onboarding progress</CardTitle>
         </CardHeader>
         <CardContent>
           <ol className="grid gap-3 sm:grid-cols-4">
@@ -85,10 +81,7 @@ export default function OnboardingPage() {
 
       <Card>
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Readiness checklist</CardTitle>
-            <SimulatedBadge />
-          </div>
+          <CardTitle className="text-base">Readiness checklist</CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
           {CHECKLIST.map((item) => {

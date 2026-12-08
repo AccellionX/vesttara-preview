@@ -3,7 +3,6 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,9 +15,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useDemo } from "@/context/DemoContext";
-import { formatDate } from "@/lib/utils";
+import { cleanAuditDetail, plainAuditAction } from "@/lib/auditLabels";
+import { formatDateTime } from "@/lib/dates";
 
-function toCsv(rows: { at: string; actor: string; action: string; detail: string }[]) {
+function toCsv(
+  rows: { at: string; actor: string; action: string; detail: string }[]
+) {
   const header = ["at", "actor", "action", "detail"];
   const escape = (v: string) => `"${v.replace(/"/g, '""')}"`;
   const lines = [
@@ -47,20 +49,34 @@ export default function AuditPage() {
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.auditEvents.filter((e) => {
-      const matchActor = actor === "all" || e.actor === actor;
-      const matchAction = action === "all" || e.action === action;
-      const matchQuery =
-        !q ||
-        e.detail.toLowerCase().includes(q) ||
-        e.action.toLowerCase().includes(q) ||
-        e.actor.toLowerCase().includes(q);
-      return matchActor && matchAction && matchQuery;
-    });
+    return state.auditEvents
+      .filter((e) => {
+        const matchActor = actor === "all" || e.actor === actor;
+        const matchAction = action === "all" || e.action === action;
+        const detail = cleanAuditDetail(e.detail);
+        const label = plainAuditAction(e.action);
+        const matchQuery =
+          !q ||
+          detail.toLowerCase().includes(q) ||
+          label.toLowerCase().includes(q) ||
+          e.action.toLowerCase().includes(q) ||
+          e.actor.toLowerCase().includes(q);
+        return matchActor && matchAction && matchQuery;
+      })
+      .sort(
+        (a, b) => new Date(b.at).getTime() - new Date(a.at).getTime()
+      );
   }, [state.auditEvents, actor, action, query]);
 
   function exportCsv() {
-    const csv = toCsv(filtered);
+    const csv = toCsv(
+      filtered.map((e) => ({
+        at: e.at,
+        actor: e.actor,
+        action: plainAuditAction(e.action),
+        detail: cleanAuditDetail(e.detail),
+      }))
+    );
     const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -118,7 +134,7 @@ export default function AuditPage() {
                 <SelectItem value="all">All actions</SelectItem>
                 {actions.map((a) => (
                   <SelectItem key={a} value={a}>
-                    {a}
+                    {plainAuditAction(a)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -151,22 +167,22 @@ export default function AuditPage() {
                 <th className="px-3 py-2 font-semibold">Actor</th>
                 <th className="px-3 py-2 font-semibold">Action</th>
                 <th className="px-3 py-2 font-semibold">Detail</th>
-                <th className="px-3 py-2 font-semibold">Tag</th>
               </tr>
             </thead>
             <tbody>
               {filtered.map((event) => (
                 <tr key={event.id} className="border-t border-slate-100">
                   <td className="whitespace-nowrap px-3 py-2 text-slate-600">
-                    {formatDate(event.at)}
+                    {formatDateTime(event.at)}
                   </td>
                   <td className="px-3 py-2 font-medium text-navy">
                     {event.actor}
                   </td>
-                  <td className="px-3 py-2 text-slate-700">{event.action}</td>
-                  <td className="px-3 py-2 text-slate-600">{event.detail}</td>
-                  <td className="px-3 py-2">
-                    <SimulatedBadge />
+                  <td className="px-3 py-2 text-slate-700">
+                    {plainAuditAction(event.action)}
+                  </td>
+                  <td className="px-3 py-2 text-slate-600">
+                    {cleanAuditDetail(event.detail)}
                   </td>
                 </tr>
               ))}

@@ -1,7 +1,6 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useDemo } from "@/context/DemoContext";
@@ -44,8 +43,7 @@ export default function IntroductionsPage() {
               <CardContent className="text-sm text-slate-600">
                 <p>
                   <span className="num font-semibold text-navy">{fitCount}</span>{" "}
-                  allocators fit this strategy{" "}
-                  <SimulatedBadge className="ml-1 align-middle" />
+                  allocators fit this strategy.
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
                   Anonymised count from Vesttara Intelligence (fit score ≥ 60).
@@ -91,7 +89,6 @@ export default function IntroductionsPage() {
                     >
                       {request.status}
                     </Badge>
-                    <SimulatedBadge />
                   </div>
                 </CardHeader>
                 <CardContent className="text-sm text-slate-700">

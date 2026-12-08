@@ -8,7 +8,7 @@ import { minimumGate } from "./minimumGate";
 export { consentGate } from "./consentGate";
 export { conflictGate } from "./conflictGate";
 export { eligibilityGate } from "./eligibilityGate";
-export { freshnessGate, GATE_AS_OF, FRESHNESS_DAYS } from "./freshnessGate";
+export { freshnessGate, FRESHNESS_DAYS } from "./freshnessGate";
 export { minimumGate } from "./minimumGate";
 
 export function hasConsentForPair(

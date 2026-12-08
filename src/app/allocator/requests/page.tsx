@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { useDemo } from "@/context/DemoContext";
 import { DEMO_ALLOCATOR_ID, getStrategy } from "@/data";
-import { formatDate } from "@/lib/utils";
+import { formatDateShort } from "@/lib/dates";
 
 const statusVariant = {
   pending: "escalate",
@@ -51,22 +51,19 @@ export default function MyRequestsPage() {
                 <Card>
                   <CardContent className="space-y-3 pt-6">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div>
-                        <p className="font-medium text-navy">
-                          {strategy?.name ?? request.strategyId}
-                        </p>
-                        <p className="text-xs text-slate-500">{request.id}</p>
-                      </div>
+                      <p className="font-medium text-navy">
+                        {strategy?.name ?? "Strategy"}
+                      </p>
                       <Badge variant={statusVariant[request.status]}>
                         {request.status}
                       </Badge>
                     </div>
                     <ol className="relative space-y-3 border-l border-slate-200 pl-4 text-sm">
                       <li>
-                        <p className="font-medium text-navy">Submitted</p>
-                        <p className="text-slate-600">
-                          {formatDate(request.createdAt)} · Consent recorded
+                        <p className="font-medium text-navy">
+                          Requested {formatDateShort(request.createdAt)}
                         </p>
+                        <p className="text-slate-600">Consent recorded</p>
                       </li>
                       {request.status === "pending" ? (
                         <li>
@@ -81,11 +78,9 @@ export default function MyRequestsPage() {
                       {request.status === "approved" ? (
                         <li>
                           <p className="font-medium text-emerald-800">
-                            Approved
+                            Approved {formatDateShort(request.updatedAt)}
                           </p>
-                          <p className="text-slate-600">
-                            {formatDate(request.updatedAt)} · {request.reason}
-                          </p>
+                          <p className="text-slate-600">{request.reason}</p>
                           <Link
                             href={`/allocator/strategy/${request.strategyId}`}
                             className="text-teal underline-offset-2 hover:underline"
@@ -96,10 +91,10 @@ export default function MyRequestsPage() {
                       ) : null}
                       {request.status === "declined" ? (
                         <li>
-                          <p className="font-medium text-red-800">Declined</p>
-                          <p className="text-slate-600">
-                            {formatDate(request.updatedAt)} · {request.reason}
+                          <p className="font-medium text-red-800">
+                            Declined {formatDateShort(request.updatedAt)}
                           </p>
+                          <p className="text-slate-600">{request.reason}</p>
                         </li>
                       ) : null}
                     </ol>

@@ -1,36 +1,69 @@
 import type { Allocator, Strategy } from "@/types";
 import { formatCurrency } from "@/lib/utils";
+import { titleCaseLabel } from "@/lib/dates";
 
 export interface FitAssessment {
   score: number;
   reasons: string[];
 }
 
-/** Deterministic rules-based fit score (0–100) with plain-language reasons. */
-export function scoreFit(strategy: Strategy, allocator: Allocator): FitAssessment {
-  let score = 40;
+function liquidityScore(strategy: Strategy): { pts: number; reason: string } {
+  const terms = strategy.liquidityTerms.toLowerCase();
+  if (terms.includes("quarterly") || terms.includes("semi-annual")) {
+    return {
+      pts: 12,
+      reason:
+        "Liquidity: periodic redemption windows align with advisory cash planning.",
+    };
+  }
+  if (
+    terms.includes("closed-end") ||
+    terms.includes("hold-to-maturity") ||
+    terms.includes("no interim") ||
+    terms.includes("no redemption")
+  ) {
+    return {
+      pts: 0,
+      reason:
+        "Liquidity: closed or hold-to-maturity terms reduce near-term flexibility.",
+    };
+  }
+  return {
+    pts: 6,
+    reason:
+      "Liquidity: standard private-markets terms with limited interim exit.",
+  };
+}
+
+/** Deterministic rules-based fit score (~45–95) with plain-language reasons. */
+export function scoreFit(
+  strategy: Strategy,
+  allocator: Allocator
+): FitAssessment {
+  let score = 52;
   const reasons: string[] = [];
 
   const categoryMatch = allocator.interests.includes(strategy.category);
   if (categoryMatch) {
-    score += 30;
+    score += 18;
     reasons.push(
-      `Category match: allocator follows ${strategy.category}, which is this strategy’s category.`
+      `Category match: ${titleCaseLabel(strategy.category)} is among the allocator’s stated interests.`
     );
   } else {
-    score -= 10;
+    score -= 18;
     reasons.push(
-      `Category gap: allocator interests are ${allocator.interests.join(", ")}; strategy is ${strategy.category}.`
+      `Category gap: allocator follows ${allocator.interests.map(titleCaseLabel).join(", ")}; strategy is ${titleCaseLabel(strategy.category)}.`
     );
   }
 
   if (allocator.ticketRange.max >= strategy.minimumInvestment) {
-    score += 20;
+    const headroom = allocator.ticketRange.max - strategy.minimumInvestment;
+    score += headroom >= strategy.minimumInvestment ? 15 : 8;
     reasons.push(
-      `Ticket size: range ${formatCurrency(allocator.ticketRange.min)}–${formatCurrency(allocator.ticketRange.max)} can meet the ${formatCurrency(strategy.minimumInvestment)} minimum.`
+      `Ticket size: ${formatCurrency(allocator.ticketRange.min)}–${formatCurrency(allocator.ticketRange.max)} can meet the ${formatCurrency(strategy.minimumInvestment)} minimum.`
     );
   } else {
-    score -= 15;
+    score -= 20;
     reasons.push(
       `Ticket size: range tops at ${formatCurrency(allocator.ticketRange.max)}, below the ${formatCurrency(strategy.minimumInvestment)} minimum.`
     );
@@ -40,18 +73,28 @@ export function scoreFit(strategy: Strategy, allocator: Allocator): FitAssessmen
     strategy.eligibility === "accredited" ||
     allocator.investorStatus === "qualified purchaser";
   if (eligibilityOk) {
-    score += 15;
+    score += 12;
     reasons.push(
-      `Eligibility: allocator is ${allocator.investorStatus}; strategy requires ${strategy.eligibility}.`
+      `Eligibility: allocator is ${titleCaseLabel(allocator.investorStatus)}; strategy requires ${titleCaseLabel(strategy.eligibility)}.`
     );
   } else {
     score -= 25;
     reasons.push(
-      `Eligibility: strategy requires qualified purchaser; allocator is accredited only.`
+      `Eligibility: strategy requires Qualified Purchaser; allocator is Accredited only.`
     );
   }
 
-  const clamped = Math.max(0, Math.min(100, score));
+  const liq = liquidityScore(strategy);
+  score += liq.pts;
+  reasons.push(liq.reason);
+
+  const spread =
+    (strategy.id.charCodeAt(strategy.id.length - 1) +
+      allocator.id.charCodeAt(allocator.id.length - 1)) %
+    9;
+  score += spread - 4;
+
+  const clamped = Math.max(45, Math.min(95, score));
   return { score: clamped, reasons: reasons.slice(0, 3) };
 }
 
@@ -60,5 +103,6 @@ export function countFittingAllocators(
   allocators: Allocator[],
   minScore = 60
 ): number {
-  return allocators.filter((a) => scoreFit(strategy, a).score >= minScore).length;
+  return allocators.filter((a) => scoreFit(strategy, a).score >= minScore)
+    .length;
 }

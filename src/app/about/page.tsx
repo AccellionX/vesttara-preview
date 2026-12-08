@@ -1,7 +1,6 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   allocators,
@@ -44,10 +43,7 @@ export default function AboutPage() {
 
         <Card>
           <CardHeader>
-            <div className="flex items-center gap-2">
-              <CardTitle className="text-base">What is simulated</CardTitle>
-              <SimulatedBadge />
-            </div>
+            <CardTitle className="text-base">What is simulated</CardTitle>
           </CardHeader>
           <CardContent className="space-y-2 text-sm text-slate-700">
             <ul className="list-disc space-y-1 pl-5">

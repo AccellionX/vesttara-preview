@@ -1,7 +1,6 @@
 "use client";
 
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -42,8 +41,8 @@ export default function WorkbenchPage() {
   return (
     <div>
       <PageHeader
-        title="Advisor Workbench"
-        description="Honest Phase 1 plan for Wealthfolio instances behind Vestted identity — not a fake product screen."
+        title="Advisor Workbench, Phase 1 plan"
+        description="Each advisor gets a real Wealthfolio installation with separate data and login."
         showSimulated={false}
       />
 
@@ -54,48 +53,72 @@ export default function WorkbenchPage() {
 
       <Card className="mb-6">
         <CardHeader>
-          <div className="flex items-center gap-2">
-            <CardTitle className="text-base">Architecture sketch</CardTitle>
-            <SimulatedBadge />
-          </div>
+          <CardTitle className="text-base">Architecture sketch</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="overflow-x-auto">
             <svg
-              viewBox="0 0 720 260"
-              className="min-w-[640px] w-full"
+              viewBox="0 0 760 320"
+              className="min-w-[680px] w-full"
               role="img"
-              aria-label="Diagram: Vestted identity provider in front of separate Wealthfolio instances per advisor, with AI service outside the AGPL boundary"
+              aria-label="Diagram: Vestted identity provider connects marketplace, CRM, and separate Wealthfolio advisor instances; AI connects through a read-only adapter"
             >
               <rect
-                x="20"
-                y="20"
+                x="280"
+                y="16"
                 width="200"
-                height="60"
+                height="52"
                 rx="6"
                 fill="#fff"
                 stroke="#0B1F3A"
               />
-              <text x="120" y="55" textAnchor="middle" fontSize="13" fill="#0B1F3A">
+              <text x="380" y="46" textAnchor="middle" fontSize="12" fill="#0B1F3A">
                 Vestted identity provider
               </text>
 
-              <line x1="120" y1="80" x2="120" y2="120" stroke="#64748b" />
-              <line x1="120" y1="120" x2="360" y2="120" stroke="#64748b" />
-              <line x1="200" y1="120" x2="200" y2="140" stroke="#64748b" />
-              <line x1="360" y1="120" x2="360" y2="140" stroke="#64748b" />
-              <line x1="520" y1="120" x2="520" y2="140" stroke="#64748b" />
-              <line x1="120" y1="120" x2="520" y2="120" stroke="#64748b" />
+              <rect
+                x="40"
+                y="16"
+                width="160"
+                height="52"
+                rx="6"
+                fill="#fff"
+                stroke="#0F766E"
+              />
+              <text x="120" y="46" textAnchor="middle" fontSize="12" fill="#0B1F3A">
+                Fund marketplace
+              </text>
+              <line x1="200" y1="42" x2="280" y2="42" stroke="#64748b" />
+
+              <rect
+                x="560"
+                y="16"
+                width="160"
+                height="52"
+                rx="6"
+                fill="#fff"
+                stroke="#0F766E"
+              />
+              <text x="640" y="46" textAnchor="middle" fontSize="12" fill="#0B1F3A">
+                EspoCRM
+              </text>
+              <line x1="480" y1="42" x2="560" y2="42" stroke="#64748b" />
+
+              <line x1="380" y1="68" x2="380" y2="108" stroke="#64748b" />
+              <line x1="200" y1="108" x2="560" y2="108" stroke="#64748b" />
+              <line x1="200" y1="108" x2="200" y2="128" stroke="#64748b" />
+              <line x1="380" y1="108" x2="380" y2="128" stroke="#64748b" />
+              <line x1="560" y1="108" x2="560" y2="128" stroke="#64748b" />
 
               {[
-                { x: 110, label: "Wealthfolio\nAdvisor A" },
-                { x: 270, label: "Wealthfolio\nAdvisor B" },
-                { x: 430, label: "Wealthfolio\nAdvisor C" },
+                { x: 130, label: "Wealthfolio\nAdvisor A" },
+                { x: 310, label: "Wealthfolio\nAdvisor B" },
+                { x: 490, label: "Wealthfolio\nAdvisor C" },
               ].map((box) => (
                 <g key={box.x}>
                   <rect
                     x={box.x}
-                    y="140"
+                    y="128"
                     width="140"
                     height="70"
                     rx="6"
@@ -104,7 +127,7 @@ export default function WorkbenchPage() {
                   />
                   <text
                     x={box.x + 70}
-                    y="168"
+                    y="156"
                     textAnchor="middle"
                     fontSize="12"
                     fill="#0B1F3A"
@@ -113,7 +136,7 @@ export default function WorkbenchPage() {
                   </text>
                   <text
                     x={box.x + 70}
-                    y="186"
+                    y="174"
                     textAnchor="middle"
                     fontSize="12"
                     fill="#0B1F3A"
@@ -124,31 +147,45 @@ export default function WorkbenchPage() {
               ))}
 
               <rect
-                x="500"
-                y="20"
-                width="200"
-                height="60"
+                x="310"
+                y="228"
+                width="140"
+                height="44"
+                rx="6"
+                fill="#fff"
+                stroke="#64748b"
+                strokeDasharray="4 3"
+              />
+              <text x="380" y="254" textAnchor="middle" fontSize="11" fill="#0B1F3A">
+                Read-only adapter
+              </text>
+
+              <rect
+                x="560"
+                y="214"
+                width="180"
+                height="58"
                 rx="6"
                 fill="#fff"
                 stroke="#b45309"
                 strokeDasharray="4 3"
               />
-              <text x="600" y="45" textAnchor="middle" fontSize="12" fill="#0B1F3A">
+              <text x="650" y="238" textAnchor="middle" fontSize="12" fill="#0B1F3A">
                 AI service
               </text>
-              <text x="600" y="63" textAnchor="middle" fontSize="11" fill="#64748b">
+              <text x="650" y="256" textAnchor="middle" fontSize="10" fill="#64748b">
                 Outside AGPL boundary
               </text>
-              <line
-                x1="500"
-                y1="50"
-                x2="220"
-                y2="50"
-                stroke="#b45309"
-                strokeDasharray="4 3"
-              />
 
-              <text x="20" y="245" fontSize="11" fill="#64748b">
+              <line x1="560" y1="243" x2="450" y2="250" stroke="#b45309" strokeDasharray="4 3" />
+              <line x1="380" y1="228" x2="380" y2="198" stroke="#64748b" strokeDasharray="4 3" />
+              <line x1="380" y1="198" x2="200" y2="163" stroke="#64748b" strokeDasharray="4 3" />
+              <line x1="380" y1="198" x2="380" y2="163" stroke="#64748b" strokeDasharray="4 3" />
+              <line x1="380" y1="198" x2="560" y2="163" stroke="#64748b" strokeDasharray="4 3" />
+              <line x1="650" y1="214" x2="650" y2="198" stroke="#b45309" strokeDasharray="4 3" />
+              <line x1="650" y1="198" x2="380" y2="198" stroke="#b45309" strokeDasharray="4 3" />
+
+              <text x="40" y="305" fontSize="11" fill="#64748b">
                 Separate data and login per advisor instance
               </text>
             </svg>

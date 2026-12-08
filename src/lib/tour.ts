@@ -28,7 +28,7 @@ async function navigate(
 ) {
   setRole(role);
   router.push(path);
-  await new Promise((r) => setTimeout(r, 450));
+  await new Promise((r) => setTimeout(r, 500));
 }
 
 function ensureMeridianRequest(demo: DemoContextValue) {
@@ -42,7 +42,7 @@ function ensureMeridianApproved(demo: DemoContextValue) {
     demo.updateAccessRequest(request.id, {
       status: "approved",
       reason:
-        "Tour approval: accredited RIA with aligned ticket; freshness escalation acknowledged.",
+        "Accredited RIA with aligned ticket; document freshness reviewed and acknowledged.",
       escalatedAcknowledged: true,
     });
   }
@@ -55,7 +55,7 @@ export async function startGuidedTour(input: {
   const { router, demo } = input;
 
   demo.resetDemo();
-  await new Promise((r) => setTimeout(r, 80));
+  await new Promise((r) => setTimeout(r, 100));
   await navigate(router, demo.setRole, "allocator", "/allocator/marketplace");
   await waitForSelector("[data-tour='marketplace-cards']");
 
@@ -63,7 +63,7 @@ export async function startGuidedTour(input: {
     showProgress: true,
     animate: true,
     allowClose: true,
-    overlayOpacity: 0.45,
+    overlayOpacity: 0.4,
     stagePadding: 8,
     nextBtnText: "Next",
     prevBtnText: "Back",
@@ -85,25 +85,59 @@ export async function startGuidedTour(input: {
               `/allocator/strategy/${TOUR_STRATEGY}`
             );
             await waitForSelector("[data-tour='request-access-section']");
+            // Auto-open consent modal for the step
+            const openBtn = document.querySelector(
+              "[data-tour='open-request-access']"
+            ) as HTMLButtonElement | null;
+            openBtn?.click();
+            await waitForSelector("[data-tour='request-access-modal']");
             d.moveNext();
           },
         },
       },
       {
-        element: "[data-tour='request-access-section']",
+        element: "[data-tour='request-access-modal']",
         popover: {
           title: "2 · Consent and request access",
           description:
-            "Access requires an explicit consent checkbox. Without consent, Vestted will not share the firm’s details with the sponsor.",
-          side: "top",
+            "Access requires explicit consent. This step ticks consent and submits the request for you.",
+          side: "left",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
+            const checkbox = document.querySelector(
+              "[data-tour='consent-checkbox']"
+            ) as HTMLButtonElement | null;
+            if (checkbox && checkbox.getAttribute("data-state") !== "checked") {
+              checkbox.click();
+              await new Promise((r) => setTimeout(r, 80));
+            }
+            const submit = document.querySelector(
+              "[data-tour='submit-access-request']"
+            ) as HTMLButtonElement | null;
+            if (submit && !submit.disabled) {
+              submit.click();
+            } else {
+              ensureMeridianRequest(demo);
+            }
+            await new Promise((r) => setTimeout(r, 200));
             ensureMeridianRequest(demo);
-            await new Promise((r) => setTimeout(r, 100));
             await navigate(router, demo.setRole, "reviewer", "/reviewer/queue");
             await waitForSelector("[data-tour='gate-chips']");
             d.moveNext();
           },
+        },
+        onHighlighted: async () => {
+          for (let i = 0; i < 8; i += 1) {
+            await new Promise((r) => setTimeout(r, 80));
+            const checkbox = document.querySelector(
+              "[data-tour='consent-checkbox']"
+            ) as HTMLButtonElement | null;
+            if (!checkbox) continue;
+            if (checkbox.getAttribute("data-state") !== "checked") {
+              checkbox.click();
+            }
+            if (checkbox.getAttribute("data-state") === "checked") break;
+          }
         },
       },
       {
@@ -121,12 +155,44 @@ export async function startGuidedTour(input: {
         popover: {
           title: "4 · Approve with a reason",
           description:
-            "A written reason is required. Blocked requests cannot be approved; escalations need acknowledgement first.",
+            "A written reason is required. This step acknowledges escalations and approves with a prefilled reason.",
           side: "top",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
+            const ack = document.querySelector(
+              "[data-tour='escalate-ack']"
+            ) as HTMLButtonElement | null;
+            if (ack && ack.getAttribute("data-state") !== "checked") {
+              ack.click();
+              await new Promise((r) => setTimeout(r, 60));
+            }
+            const reason = document.querySelector(
+              "[data-tour='decision-reason']"
+            ) as HTMLTextAreaElement | null;
+            if (reason) {
+              const setter = Object.getOwnPropertyDescriptor(
+                window.HTMLTextAreaElement.prototype,
+                "value"
+              )?.set;
+              setter?.call(
+                reason,
+                "Accredited RIA with aligned ticket; policy gates reviewed."
+              );
+              reason.dispatchEvent(new Event("input", { bubbles: true }));
+              await new Promise((r) => setTimeout(r, 80));
+            }
+            const approve = document.querySelector(
+              "[data-tour='approve-request']"
+            ) as HTMLButtonElement | null;
+            if (approve && !approve.disabled) {
+              approve.click();
+            } else {
+              ensureMeridianApproved(demo);
+            }
+            await new Promise((r) => setTimeout(r, 250));
+            // Fallback if UI approve did not land
             ensureMeridianApproved(demo);
-            await new Promise((r) => setTimeout(r, 150));
+            await new Promise((r) => setTimeout(r, 100));
             await navigate(
               router,
               demo.setRole,
@@ -147,30 +213,21 @@ export async function startGuidedTour(input: {
           side: "top",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
+            const chip = document.querySelector(
+              "[data-tour='suggested-q-fee']"
+            ) as HTMLButtonElement | null;
+            chip?.click();
+            await new Promise((r) => setTimeout(r, 150));
             await navigate(router, demo.setRole, "sponsor", "/sponsor/overview");
             await waitForSelector("[data-tour='distribution-funnel']");
             d.moveNext();
           },
         },
         onHighlighted: () => {
-          // React-controlled input: dispatch a proper value setter + input events
-          const input = document.querySelector(
-            "[data-tour='data-room-question']"
-          ) as HTMLInputElement | null;
-          if (!input) return;
-          const setter = Object.getOwnPropertyDescriptor(
-            window.HTMLInputElement.prototype,
-            "value"
-          )?.set;
-          setter?.call(input, "management fee");
-          input.dispatchEvent(new Event("input", { bubbles: true }));
-          input.dispatchEvent(new Event("change", { bubbles: true }));
-          window.setTimeout(() => {
-            const btn = document.querySelector(
-              "[data-tour='ask-data-room-submit']"
-            ) as HTMLButtonElement | null;
-            btn?.click();
-          }, 50);
+          const chip = document.querySelector(
+            "[data-tour='suggested-q-fee']"
+          ) as HTMLButtonElement | null;
+          chip?.click();
         },
       },
       {

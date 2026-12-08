@@ -4,7 +4,6 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { GateChips } from "@/components/gates/GateChips";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -160,7 +159,6 @@ export function IntelligenceClient() {
                     >
                       {row.summary.worst}
                     </Badge>
-                    <SimulatedBadge />
                   </div>
                 </div>
               </CardHeader>

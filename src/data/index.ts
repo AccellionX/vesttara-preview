@@ -1,8 +1,15 @@
 import type { Allocator, Sponsor, Strategy } from "@/types";
 import { allocators, DEMO_ALLOCATOR_ID } from "./allocators";
 import { sponsors } from "./sponsors";
-import { strategies } from "./strategies";
-import { createInitialDemoState, DEMO_REVIEWER_NAME, DEMO_SPONSOR_ID } from "./seed";
+import { strategies as rawStrategies } from "./strategies";
+import { withRelativeDocumentDates } from "./relativeDates";
+import {
+  createInitialDemoState,
+  DEMO_REVIEWER_NAME,
+  DEMO_SPONSOR_ID,
+} from "./seed";
+
+export const strategies: Strategy[] = withRelativeDocumentDates(rawStrategies);
 
 export {
   allocators,
@@ -10,7 +17,6 @@ export {
   DEMO_REVIEWER_NAME,
   DEMO_SPONSOR_ID,
   sponsors,
-  strategies,
   createInitialDemoState,
 };
 

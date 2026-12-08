@@ -15,6 +15,20 @@ interface HeaderProps {
   onStartTour?: () => void;
 }
 
+function VesttaraMark({ className }: { className?: string }) {
+  return (
+    <span
+      className={cn(
+        "inline-flex h-7 w-7 items-center justify-center rounded-[4px] bg-navy text-sm font-semibold text-teal",
+        className
+      )}
+      aria-hidden
+    >
+      V
+    </span>
+  );
+}
+
 export function Header({ onStartTour }: HeaderProps) {
   const { state } = useDemo();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -35,8 +49,9 @@ export function Header({ onStartTour }: HeaderProps) {
           </button>
           <Link
             href={roleHome[state.role]}
-            className="text-sm font-semibold text-navy hover:text-teal"
+            className="flex items-center gap-2 text-sm font-semibold text-navy hover:text-teal"
           >
+            <VesttaraMark />
             Vesttara Preview
           </Link>
         </div>

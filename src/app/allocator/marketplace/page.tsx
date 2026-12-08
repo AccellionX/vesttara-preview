@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Bookmark, BookmarkCheck, Search } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { SimulatedBadge } from "@/components/SimulatedBadge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,6 +18,7 @@ import {
 } from "@/components/ui/select";
 import { useDemo } from "@/context/DemoContext";
 import { getSponsor, strategies } from "@/data";
+import { titleCaseLabel } from "@/lib/dates";
 import { formatCurrency } from "@/lib/utils";
 import type { InvestorStatus, StrategyCategory } from "@/types";
 
@@ -56,7 +56,8 @@ export default function MarketplacePage() {
       const matchesJurisdiction =
         jurisdiction === "all" || s.jurisdiction === jurisdiction;
       const matchesEligibility =
-        eligibility === "all" || s.eligibility === (eligibility as InvestorStatus);
+        eligibility === "all" ||
+        s.eligibility === (eligibility as InvestorStatus);
       const matchesMinimum =
         minimum === "all" ||
         (minimum === "250" && s.minimumInvestment <= 250000) ||
@@ -80,8 +81,8 @@ export default function MarketplacePage() {
       />
 
       <Card className="mb-6" data-tour="marketplace-filters">
-        <CardContent className="grid gap-4 pt-6 md:grid-cols-2 xl:grid-cols-5">
-          <div className="space-y-2 xl:col-span-1">
+        <CardContent className="grid gap-4 pt-6 md:grid-cols-2 xl:grid-cols-4">
+          <div className="space-y-2 md:col-span-2 xl:col-span-4">
             <Label htmlFor="marketplace-search">Search</Label>
             <div className="relative">
               <Search
@@ -90,8 +91,8 @@ export default function MarketplacePage() {
               />
               <Input
                 id="marketplace-search"
-                className="pl-9"
-                placeholder="Strategy or sponsor"
+                className="min-w-0 w-full pl-9"
+                placeholder="Search strategies or sponsors"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
@@ -107,7 +108,7 @@ export default function MarketplacePage() {
                 <SelectItem value="all">All categories</SelectItem>
                 {categories.map((c) => (
                   <SelectItem key={c} value={c}>
-                    {c}
+                    {titleCaseLabel(c)}
                   </SelectItem>
                 ))}
               </SelectContent>
@@ -153,7 +154,7 @@ export default function MarketplacePage() {
                 <SelectItem value="all">Any eligibility</SelectItem>
                 <SelectItem value="accredited">Accredited</SelectItem>
                 <SelectItem value="qualified purchaser">
-                  Qualified purchaser
+                  Qualified Purchaser
                 </SelectItem>
               </SelectContent>
             </Select>
@@ -168,29 +169,27 @@ export default function MarketplacePage() {
           </CardContent>
         </Card>
       ) : (
-        <div
-          className="grid gap-4 md:grid-cols-2"
-          data-tour="marketplace-cards"
-        >
+        <div className="grid gap-4 md:grid-cols-2" data-tour="marketplace-cards">
           {filtered.map((strategy) => {
             const sponsor = getSponsor(strategy.sponsorId);
             const watched = state.watchlist.includes(strategy.id);
             return (
               <Card key={strategy.id} className="flex flex-col">
                 <CardHeader className="space-y-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <CardTitle className="text-base">{strategy.name}</CardTitle>
-                      <p className="mt-1 text-sm text-slate-600">
-                        {sponsor?.name ?? "Unknown sponsor"}
-                      </p>
-                    </div>
-                    <SimulatedBadge />
+                  <div>
+                    <CardTitle className="text-base">{strategy.name}</CardTitle>
+                    <p className="mt-1 text-sm text-slate-600">
+                      {sponsor?.name ?? "Unknown sponsor"}
+                    </p>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    <Badge variant="secondary">{strategy.category}</Badge>
+                    <Badge variant="secondary">
+                      {titleCaseLabel(strategy.category)}
+                    </Badge>
                     <Badge variant="outline">{strategy.jurisdiction}</Badge>
-                    <Badge variant="outline">{strategy.eligibility}</Badge>
+                    <Badge variant="outline">
+                      {titleCaseLabel(strategy.eligibility)}
+                    </Badge>
                     {strategy.affiliatedWithVestted ? (
                       <Badge variant="escalate">Affiliated</Badge>
                     ) : null}
@@ -198,10 +197,15 @@ export default function MarketplacePage() {
                 </CardHeader>
                 <CardContent className="mt-auto space-y-4">
                   <p className="text-sm text-slate-600">{strategy.summary}</p>
-                  <dl className="grid grid-cols-2 gap-2 text-sm">
+                  <dl className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm">
                     <div>
                       <dt className="text-slate-500">Illustrative return</dt>
-                      <dd className="font-medium">{strategy.targetReturnRange}</dd>
+                      <dd className="font-medium">
+                        {strategy.targetReturnRange.replace(
+                          /\s*\(illustrative\)\s*$/i,
+                          ""
+                        )}
+                      </dd>
                     </div>
                     <div>
                       <dt className="text-slate-500">Minimum</dt>

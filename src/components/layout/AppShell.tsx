@@ -3,10 +3,12 @@
 import { useRouter } from "next/navigation";
 import { DemoProvider, useDemo } from "@/context/DemoContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { ToastProvider } from "@/components/ui/toast";
 import { startGuidedTour } from "@/lib/tour";
 import { Banner } from "./Banner";
 import { Footer } from "./Footer";
 import { Header } from "./Header";
+import { RoleSync } from "./RoleSync";
 import { Sidebar } from "./Sidebar";
 
 function ShellInner({ children }: { children: React.ReactNode }) {
@@ -15,6 +17,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-100">
+      <RoleSync />
       <Banner />
       <Header
         onStartTour={() => {
@@ -46,7 +49,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   return (
     <DemoProvider>
       <TooltipProvider delayDuration={200}>
-        <ShellInner>{children}</ShellInner>
+        <ToastProvider>
+          <ShellInner>{children}</ShellInner>
+        </ToastProvider>
       </TooltipProvider>
     </DemoProvider>
   );
