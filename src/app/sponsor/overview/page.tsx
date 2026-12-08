@@ -88,7 +88,7 @@ export default function SponsorOverviewPage() {
         description={`Inspect engagement KPIs, the 60-day chart, distribution funnel, and per-strategy breakdown for ${sponsor.name}.`}
       />
 
-      <div className="mb-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-5">
         {KPI_DEFS.map((kpi) => (
           <Card key={kpi.key} data-tour={`kpi-${kpi.key}`}>
             <CardHeader className="flex flex-row items-start justify-between space-y-0 pb-2">

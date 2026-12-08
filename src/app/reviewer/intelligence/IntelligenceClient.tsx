@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { GateChips } from "@/components/gates/GateChips";
+import { FitScoreBar } from "@/components/FitScoreBar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -143,11 +144,8 @@ export function IntelligenceClient() {
                       {row.allocator.investorStatus}
                     </p>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Badge variant="teal">
-                      Fit {row.fit.score}
-                      <span className="sr-only"> out of 100</span>
-                    </Badge>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <FitScoreBar score={row.fit.score} />
                     <Badge
                       variant={
                         row.summary.worst === "block"

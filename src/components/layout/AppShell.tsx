@@ -1,46 +1,57 @@
 "use client";
 
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DemoProvider, useDemo } from "@/context/DemoContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { ToastProvider } from "@/components/ui/toast";
 import { startGuidedTour } from "@/lib/tour";
 import { Banner } from "./Banner";
-import { Footer } from "./Footer";
-import { Header } from "./Header";
+import { PageChromeProvider } from "./PageChromeContext";
 import { RoleSync } from "./RoleSync";
 import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
 
 function ShellInner({ children }: { children: React.ReactNode }) {
   const demo = useDemo();
   const router = useRouter();
+  const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen flex-col bg-slate-100">
+    <div className="flex min-h-screen w-full flex-col bg-slate-100">
       <RoleSync />
       <Banner />
-      <Header
-        onStartTour={() => {
-          void startGuidedTour({ router, demo });
-        }}
-      />
-      <div className="mx-auto flex w-full max-w-7xl flex-1">
-        <Sidebar />
-        <main className="flex-1 px-4 py-6 sm:px-6">
-          {!demo.hydrated ? (
-            <div
-              className="rounded-lg border border-slate-200 bg-white p-8 text-sm text-slate-600"
-              role="status"
-              aria-live="polite"
-            >
-              Loading demo state…
+      <div className="flex min-h-0 w-full flex-1">
+        <Sidebar
+          mobileOpen={mobileOpen}
+          onNavigate={() => setMobileOpen(false)}
+        />
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            mobileOpen={mobileOpen}
+            onToggleMobile={() => setMobileOpen((v) => !v)}
+            onStartTour={() => {
+              setMobileOpen(false);
+              void startGuidedTour({ router, demo });
+            }}
+          />
+          <main className="w-full flex-1 p-8">
+            <div className="w-full max-w-[1600px]">
+              {!demo.hydrated ? (
+                <div
+                  className="rounded-lg border border-slate-200 bg-white p-8 text-sm text-slate-600"
+                  role="status"
+                  aria-live="polite"
+                >
+                  Loading demo state…
+                </div>
+              ) : (
+                children
+              )}
             </div>
-          ) : (
-            children
-          )}
-        </main>
+          </main>
+        </div>
       </div>
-      <Footer />
     </div>
   );
 }
@@ -50,7 +61,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <DemoProvider>
       <TooltipProvider delayDuration={200}>
         <ToastProvider>
-          <ShellInner>{children}</ShellInner>
+          <PageChromeProvider>
+            <ShellInner>{children}</ShellInner>
+          </PageChromeProvider>
         </ToastProvider>
       </TooltipProvider>
     </DemoProvider>

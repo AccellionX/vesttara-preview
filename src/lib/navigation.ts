@@ -33,6 +33,13 @@ export const roleSwitcherLabels: Record<Role, string> = {
   reviewer: "Reviewer · Vestted Compliance",
 };
 
+/** Full persona labels for the sidebar card. */
+export const rolePersonaLabels: Record<Role, string> = {
+  allocator: "Allocator · Meridian Ridge Advisors",
+  sponsor: "Sponsor · Northbridge Capital Partners",
+  reviewer: "Reviewer · Vestted Compliance",
+};
+
 export function navForRole(role: Role): NavItem[] {
   const shared: NavItem[] = [
     { href: "/workbench", label: "Advisor Workbench", icon: Wrench },

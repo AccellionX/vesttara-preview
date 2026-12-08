@@ -169,7 +169,10 @@ export default function MarketplacePage() {
           </CardContent>
         </Card>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2" data-tour="marketplace-cards">
+        <div
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2 min-[1440px]:grid-cols-3"
+          data-tour="marketplace-cards"
+        >
           {filtered.map((strategy) => {
             const sponsor = getSponsor(strategy.sponsorId);
             const watched = state.watchlist.includes(strategy.id);
