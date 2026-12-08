@@ -5,6 +5,7 @@ import type {
   Strategy,
 } from "@/types";
 import { DEMO_SPONSOR_ID } from "@/data/seed";
+import { daysAgoDateOnly } from "@/lib/dates";
 
 export function sponsorStrategyIds(strategies: Strategy[]): string[] {
   return strategies
@@ -41,14 +42,32 @@ export function computeSponsorKpis(input: {
   };
 }
 
+export interface EngagementChartPoint {
+  /** ISO date YYYY-MM-DD */
+  date: string;
+  label: string;
+  views: number;
+  watchlists: number;
+  accessRequests: number;
+}
+
+const CHART_DAYS = 60;
+
+function formatChartLabel(date: string): string {
+  return new Intl.DateTimeFormat("en-US", {
+    month: "short",
+    day: "numeric",
+  }).format(new Date(`${date}T12:00:00`));
+}
+
 /**
- * 7-day rolling average per day for the 60-day chart.
- * Starts once a full window exists so the series never ends on a partial week.
+ * Exactly 60 daily points from today-59 through today.
+ * Each point is the trailing 7-day average (shorter window for the first 6 days).
  */
 export function engagementByWeek(
   events: EngagementEvent[],
   strategyIds: string[]
-): { label: string; views: number; watchlists: number; accessRequests: number }[] {
+): EngagementChartPoint[] {
   const set = new Set(strategyIds);
   const dayMap = new Map<
     string,
@@ -68,44 +87,64 @@ export function engagementByWeek(
     dayMap.set(e.date, row);
   }
 
-  const days = Array.from(dayMap.keys()).sort();
-  if (days.length === 0) return [];
-
-  // Prefer a contiguous 60-day axis ending today when dates are present
-  const sortedUnique = days;
-  const series: {
-    label: string;
+  const daily: {
+    date: string;
     views: number;
     watchlists: number;
     accessRequests: number;
   }[] = [];
 
-  const empty = { views: 0, watchlists: 0, accessRequests: 0 };
-  for (let i = 6; i < sortedUnique.length; i += 1) {
-    const window = sortedUnique.slice(i - 6, i + 1);
-    if (window.length < 7) continue;
+  for (let ago = CHART_DAYS - 1; ago >= 0; ago -= 1) {
+    const date = daysAgoDateOnly(ago);
+    const row = dayMap.get(date) ?? {
+      views: 0,
+      watchlists: 0,
+      accessRequests: 0,
+    };
+    daily.push({
+      date,
+      views: row.views,
+      watchlists: row.watchlists,
+      accessRequests: row.accessRequests,
+    });
+  }
+
+  return daily.map((day, index) => {
+    const windowStart = Math.max(0, index - 6);
+    const window = daily.slice(windowStart, index + 1);
+    const n = window.length;
     let views = 0;
     let watchlists = 0;
     let accessRequests = 0;
     for (const d of window) {
-      const row = dayMap.get(d) ?? empty;
-      views += row.views;
-      watchlists += row.watchlists;
-      accessRequests += row.accessRequests;
+      views += d.views;
+      watchlists += d.watchlists;
+      accessRequests += d.accessRequests;
     }
-    const end = sortedUnique[i];
-    series.push({
-      label: new Intl.DateTimeFormat("en-US", {
-        month: "short",
-        day: "numeric",
-      }).format(new Date(`${end}T12:00:00`)),
-      views: Math.round(views / 7),
-      watchlists: Math.round(watchlists / 7),
-      accessRequests: Math.round(accessRequests / 7),
-    });
-  }
+    return {
+      date: day.date,
+      label: formatChartLabel(day.date),
+      views: Math.round(views / n),
+      watchlists: Math.round(watchlists / n),
+      accessRequests: Math.round(accessRequests / n),
+    };
+  });
+}
 
-  return series;
+/** X-axis tick dates: one per week, always including today (last point). */
+export function engagementChartTicks(
+  series: EngagementChartPoint[]
+): string[] {
+  if (series.length === 0) return [];
+  const ticks: string[] = [];
+  for (let i = 0; i < series.length; i += 7) {
+    ticks.push(series[i].date);
+  }
+  const last = series[series.length - 1].date;
+  if (ticks[ticks.length - 1] !== last) {
+    ticks.push(last);
+  }
+  return ticks;
 }
 
 export interface FunnelStage {

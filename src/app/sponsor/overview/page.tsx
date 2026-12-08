@@ -25,6 +25,7 @@ import {
   computeFunnel,
   computeSponsorKpis,
   engagementByWeek,
+  engagementChartTicks,
   perStrategyBreakdown,
 } from "@/lib/sponsorMetrics";
 
@@ -68,6 +69,7 @@ export default function SponsorOverviewPage() {
     strategyIds,
   });
   const chartData = engagementByWeek(state.engagementEvents, strategyIds);
+  const chartTicks = engagementChartTicks(chartData);
   const funnel = computeFunnel({
     events: state.engagementEvents,
     interests: state.interestStatuses,
@@ -129,39 +131,53 @@ export default function SponsorOverviewPage() {
               <AreaChart data={chartData}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis
-                  dataKey="label"
+                  dataKey="date"
+                  ticks={chartTicks}
+                  tickFormatter={(value: string) => {
+                    const point = chartData.find((d) => d.date === value);
+                    return point?.label ?? value;
+                  }}
                   tick={{ fontSize: 10 }}
-                  minTickGap={24}
+                  minTickGap={8}
                 />
-                <YAxis allowDecimals tick={{ fontSize: 10 }} />
-                <Tooltip />
+                <YAxis allowDecimals={false} tick={{ fontSize: 10 }} />
+                <Tooltip
+                  labelFormatter={(value) => {
+                    if (typeof value !== "string") return value;
+                    const point = chartData.find((d) => d.date === value);
+                    return point?.label ?? value;
+                  }}
+                />
                 <Legend />
                 <Area
                   type="monotone"
                   dataKey="views"
                   name="Views"
-                  stackId="1"
                   stroke="#0B1F3A"
                   fill="#0B1F3A"
                   fillOpacity={0.15}
+                  connectNulls
+                  isAnimationActive={false}
                 />
                 <Area
                   type="monotone"
                   dataKey="watchlists"
                   name="Watchlists"
-                  stackId="1"
                   stroke="#0F766E"
                   fill="#0F766E"
                   fillOpacity={0.2}
+                  connectNulls
+                  isAnimationActive={false}
                 />
                 <Area
                   type="monotone"
                   dataKey="accessRequests"
                   name="Access requests"
-                  stackId="1"
                   stroke="#b45309"
                   fill="#b45309"
                   fillOpacity={0.15}
+                  connectNulls
+                  isAnimationActive={false}
                 />
               </AreaChart>
             </ResponsiveContainer>

@@ -3,6 +3,7 @@
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import type { DemoContextValue } from "@/context/DemoContext";
+import { setTourActive } from "@/lib/tourActive";
 import type { Role } from "@/types";
 
 const TOUR_STRATEGY = "st-nb-senior-iv";
@@ -92,6 +93,8 @@ export async function startGuidedTour(input: {
   await navigate(router, demo.setRole, "allocator", "/allocator/marketplace");
   await waitForSelector("[data-tour='marketplace-cards']");
 
+  setTourActive(true);
+
   const tourDriver = driver({
     showProgress: true,
     animate: true,
@@ -101,6 +104,9 @@ export async function startGuidedTour(input: {
     nextBtnText: "Next",
     prevBtnText: "Back",
     doneBtnText: "Done",
+    onDestroyed: () => {
+      setTourActive(false);
+    },
     steps: [
       {
         element: "[data-tour='marketplace-cards']",
@@ -140,27 +146,10 @@ export async function startGuidedTour(input: {
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
             await once("step2-submit-request", async () => {
-              const checkbox = document.querySelector(
-                "[data-tour='consent-checkbox']"
-              ) as HTMLButtonElement | null;
-              if (
-                checkbox &&
-                checkbox.getAttribute("data-state") !== "checked"
-              ) {
-                checkbox.click();
-                await new Promise((r) => setTimeout(r, 80));
-              }
-              const submit = document.querySelector(
-                "[data-tour='submit-access-request']"
-              ) as HTMLButtonElement | null;
-              if (submit && !submit.disabled) {
-                submit.click();
-              } else {
-                ensureMeridianRequest(demo);
-              }
-              await new Promise((r) => setTimeout(r, 150));
+              // Submit via store so a swallowed UI click cannot block progress
+              ensureMeridianRequest(demo);
               closeOpenDialogs();
-              await new Promise((r) => setTimeout(r, 100));
+              await new Promise((r) => setTimeout(r, 80));
               await navigate(
                 router,
                 demo.setRole,
