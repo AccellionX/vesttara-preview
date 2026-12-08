@@ -3,7 +3,6 @@
 import { driver } from "driver.js";
 import "driver.js/dist/driver.css";
 import type { DemoContextValue } from "@/context/DemoContext";
-import { setTourActive } from "@/lib/tourActive";
 import type { Role } from "@/types";
 
 const TOUR_STRATEGY = "st-nb-senior-iv";
@@ -50,27 +49,6 @@ function ensureMeridianApproved(demo: DemoContextValue) {
   }
 }
 
-function closeOpenDialogs() {
-  document.dispatchEvent(
-    new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
-  );
-}
-
-async function typeIntoTextarea(el: HTMLTextAreaElement, text: string) {
-  const setter = Object.getOwnPropertyDescriptor(
-    window.HTMLTextAreaElement.prototype,
-    "value"
-  )?.set;
-  el.focus();
-  let built = "";
-  for (const ch of text) {
-    built += ch;
-    setter?.call(el, built);
-    el.dispatchEvent(new Event("input", { bubbles: true }));
-    await new Promise((r) => setTimeout(r, 18));
-  }
-}
-
 /** Run each named tour action at most once per tour session. */
 function createOnceRunner() {
   const done = new Set<string>();
@@ -84,16 +62,15 @@ function createOnceRunner() {
 export async function startGuidedTour(input: {
   router: TourRouter;
   demo: DemoContextValue;
+  toast: (message: string) => void;
 }) {
-  const { router, demo } = input;
+  const { router, demo, toast } = input;
   const once = createOnceRunner();
 
   demo.resetDemo();
   await new Promise((r) => setTimeout(r, 100));
   await navigate(router, demo.setRole, "allocator", "/allocator/marketplace");
   await waitForSelector("[data-tour='marketplace-cards']");
-
-  setTourActive(true);
 
   const tourDriver = driver({
     showProgress: true,
@@ -104,9 +81,6 @@ export async function startGuidedTour(input: {
     nextBtnText: "Next",
     prevBtnText: "Back",
     doneBtnText: "Done",
-    onDestroyed: () => {
-      setTourActive(false);
-    },
     steps: [
       {
         element: "[data-tour='marketplace-cards']",
@@ -117,7 +91,7 @@ export async function startGuidedTour(input: {
           side: "top",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
-            await once("step1-open-request", async () => {
+            await once("step1-strategy", async () => {
               await navigate(
                 router,
                 demo.setRole,
@@ -125,31 +99,24 @@ export async function startGuidedTour(input: {
                 `/allocator/strategy/${TOUR_STRATEGY}`
               );
               await waitForSelector("[data-tour='request-access-section']");
-              const openBtn = document.querySelector(
-                "[data-tour='open-request-access']"
-              ) as HTMLButtonElement | null;
-              openBtn?.click();
-              await waitForSelector("[data-tour='request-access-modal']");
             });
             d.moveNext();
           },
         },
       },
       {
-        // Highlight the request section (stable) while the modal is open for demo
         element: "[data-tour='request-access-section']",
         popover: {
           title: "2 · Consent and request access",
           description:
-            "Access requires explicit consent. Next ticks consent, submits the request, and opens the reviewer queue.",
+            "Allocators must give explicit consent before Vestted shares their details. Next submits a consented request for you.",
           side: "left",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
             await once("step2-submit-request", async () => {
-              // Submit via store so a swallowed UI click cannot block progress
               ensureMeridianRequest(demo);
-              closeOpenDialogs();
-              await new Promise((r) => setTimeout(r, 80));
+              toast("Access requested with consent");
+              await new Promise((r) => setTimeout(r, 150));
               await navigate(
                 router,
                 demo.setRole,
@@ -160,26 +127,6 @@ export async function startGuidedTour(input: {
             });
             d.moveNext();
           },
-        },
-        onHighlighted: async () => {
-          await once("step2-open-modal", async () => {
-            if (!document.querySelector("[data-tour='request-access-modal']")) {
-              const openBtn = document.querySelector(
-                "[data-tour='open-request-access']"
-              ) as HTMLButtonElement | null;
-              openBtn?.click();
-              await waitForSelector("[data-tour='request-access-modal']");
-            }
-            const checkbox = document.querySelector(
-              "[data-tour='consent-checkbox']"
-            ) as HTMLButtonElement | null;
-            if (
-              checkbox &&
-              checkbox.getAttribute("data-state") !== "checked"
-            ) {
-              checkbox.click();
-            }
-          });
         },
       },
       {
@@ -197,45 +144,16 @@ export async function startGuidedTour(input: {
         popover: {
           title: "4 · Approve with a reason",
           description:
-            "A written reason is required. This step types a reason, then approves the introduction.",
+            "A written reason is required. Next approves this introduction with a documented reason.",
           side: "top",
           align: "start",
           onNextClick: async (_el, _step, { driver: d }) => {
             await once("step4-approve", async () => {
-              const ack = document.querySelector(
-                "[data-tour='escalate-ack']"
-              ) as HTMLButtonElement | null;
-              if (ack && ack.getAttribute("data-state") !== "checked") {
-                ack.click();
-                await new Promise((r) => setTimeout(r, 60));
-              }
-              const reason = document.querySelector(
-                "[data-tour='decision-reason']"
-              ) as HTMLTextAreaElement | null;
-              if (reason) {
-                await typeIntoTextarea(reason, APPROVE_REASON);
-                await new Promise((r) => setTimeout(r, 80));
-              }
-              const approve = document.querySelector(
-                "[data-tour='approve-request']"
-              ) as HTMLButtonElement | null;
-              if (approve && !approve.disabled) {
-                approve.click();
-              } else {
-                ensureMeridianApproved(demo);
-              }
-              await new Promise((r) => setTimeout(r, 300));
-              // Fallback only if still not approved
-              const stillPending = demo.getState().accessRequests.find(
-                (r) =>
-                  r.strategyId === TOUR_STRATEGY &&
-                  r.allocatorId === "al-meridian" &&
-                  r.status === "pending"
+              ensureMeridianApproved(demo);
+              toast(
+                "Introduction approved, documents unlocked for Meridian Ridge Advisors."
               );
-              if (stillPending) {
-                ensureMeridianApproved(demo);
-                await new Promise((r) => setTimeout(r, 100));
-              }
+              await new Promise((r) => setTimeout(r, 200));
               await navigate(
                 router,
                 demo.setRole,

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { DemoProvider, useDemo } from "@/context/DemoContext";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { ToastProvider } from "@/components/ui/toast";
+import { ToastProvider, useToast } from "@/components/ui/toast";
 import { startGuidedTour } from "@/lib/tour";
 import { Banner } from "./Banner";
 import { PageChromeProvider } from "./PageChromeContext";
@@ -15,6 +15,7 @@ import { TopBar } from "./TopBar";
 function ShellInner({ children }: { children: React.ReactNode }) {
   const demo = useDemo();
   const router = useRouter();
+  const { toast } = useToast();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
@@ -32,7 +33,7 @@ function ShellInner({ children }: { children: React.ReactNode }) {
             onToggleMobile={() => setMobileOpen((v) => !v)}
             onStartTour={() => {
               setMobileOpen(false);
-              void startGuidedTour({ router, demo });
+              void startGuidedTour({ router, demo, toast });
             }}
           />
           <main className="w-full flex-1 p-8">

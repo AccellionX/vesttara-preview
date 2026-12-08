@@ -30,19 +30,11 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * Keep driver.js below Radix dialogs (z-[2147483000]+).
- * Do not force .driver-active-element z-index — that would pull a portaled
- * dialog under its own overlay and block consent clicks.
- */
+/* Tour overlay above app chrome; tour never opens dialogs. */
 .driver-overlay,
 .driver-overlay-animated {
   z-index: 9000 !important;
 }
 .driver-popover {
   z-index: 9100 !important;
-}
-/* Toasts sit above the tour overlay (see toast.tsx z-[10000]) */
-[data-radix-popper-content-wrapper] {
-  z-index: 2147483010 !important;
 }
